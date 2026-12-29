@@ -122,7 +122,8 @@ export function resumen(datos, mercado, hoy) {
     g: inv - costo, pct: costo ? (inv - costo) / costo : null,
     extra: Object.values(P).reduce((a, p) => a + p.realizado + p.div, 0),
     ...F,
-    desde: F.ant ? periodo(datos, mercado, iso(F.ant.d)) : null,
+    // solo si ya había inversiones registradas en esa fecha
+    desde: F.ant && Object.values(posiciones(datos.mov, iso(F.ant.d))).some(p => p.q) ? periodo(datos, mercado, iso(F.ant.d)) : null,
     anio: rendimientoAnual(datos, mercado, hoy),
   };
 }
