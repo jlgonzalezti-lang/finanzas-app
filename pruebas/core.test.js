@@ -1,0 +1,45 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import * as c from '../core.js';
+const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+const compra = (id, f, i, q, p, x = {}) => ({ id, f, i, q, p, tipo: 'compra', ...x });
+test('fechas: siguiente, anterior y febrero', () => {
+  const L = [{ dia: 15, monto: 5000 }, { dia: 30, monto: 3000 }];
+  let r = c.fechas(L, new Date(2026, 11, 28)); assert.equal(c.iso(r.sig.d), '2026-12-30'); assert.equal(r.sig.dias, 2); assert.equal(c.iso(r.ant.d), '2026-12-15');
+  r = c.fechas(L, new Date(2026, 11, 30)); assert.equal(r.sig.dias, 0);
+  r = c.fechas(L, new Date(2026, 11, 31)); assert.equal(c.iso(r.sig.d), '2027-01-15');
+  r = c.fechas(L, new Date(2027, 1, 20)); assert.equal(c.iso(r.sig.d), '2027-02-28');
+  r = c.fechas([], new Date()); assert.equal(r.sig, null);
+  r = c.fechas([{ dia: 30, monto: 1 }, { dia: 31, monto: 2 }], new Date(2027, 1, 20)); assert.equal(r.sig.monto, 3);
+});
+test('costo promedio, venta y dividendo', () => {
+  const P = c.posiciones([compra(1, '2026-01-01', 'A', 10, 100), compra(2, '2026-02-01', 'A', 10, 200, { c: 10 }), { id: 3, f: '2026-03-01', i: 'A', tipo: 'venta', q: 5, p: 180 }, { id: 4, f: '2026-03-02', i: 'A', tipo: 'dividendo', monto: 50 }]).A;
+  assert.equal(P.q, 15); cerca(P.costo, 3010 * .75); cerca(P.realizado, 900 - 752.5); assert.equal(P.div, 50);
+});
+test('efecto del dólar suma la ganancia', () => {
+  const d = { ...c.VACIO(), mov: [compra(1, '2026-01-01', 'V', 2, 1000, { fx: 20 })] };
+  const m = { ...c.MERCADO_VACIO(), fx: 18, inst: { V: { p: 990, us: true } } };
+  const x = c.resumen(d, m, new Date(2026, 5, 1)).inst[0];
+  cerca(x.porInst, (110 - 100) * 20); cerca(x.porInst + x.porDolar, x.g); cerca(x.g, -20);
+});
+test('cambio desde la fecha anterior no cuenta aportaciones', () => {
+  const d = { ...c.VACIO(), fechas: [{ dia: 15, monto: 1 }], mov: [compra(1, '2026-01-01', 'A', 10, 100), compra(2, '2026-06-18', 'A', 10, 120)] };
+  const m = { ...c.MERCADO_VACIO(), inst: { A: { p: 125 } }, hist: { A: { '2026-06-12': 118 } } };
+  const r = c.resumen(d, m, new Date(2026, 5, 20)); cerca(r.desde.g, 10 * 7 + 10 * 5); cerca(r.desde.pct, 120 / (1180 + 1200)); assert.equal(r.total, 2500);
+  assert.equal(c.resumen(d, { ...m, hist: {} }, new Date(2026, 5, 20)).desde, null);
+  cerca(r.anio.g, 10 * 25 + 10 * 5);
+});
+test('sin precio usa el costo y no inventa ganancia', () => {
+  const r = c.resumen({ ...c.VACIO(), mov: [compra(1, '2026-01-01', 'A', 1, 100)] }, c.MERCADO_VACIO(), new Date(2026, 5, 1));
+  assert.equal(r.total, 100); assert.equal(r.inst[0].sinPrecio, true); assert.equal(r.g, 0);
+});
+test('recomendaciones caducan al pasar su fecha', () => {
+  const d = { ...c.VACIO(), fechas: [{ dia: 30, monto: 3000 }], dec: { b: 'omitida' } };
+  const m = { ...c.MERCADO_VACIO(), rec: { fecha: '2026-12-30', items: [{ id: 'a' }, { id: 'b' }] }, opp: [{ id: 'o' }] };
+  const en = dia => c.ideas(d, m, c.fechas(d.fechas, dia).sig);
+  assert.equal(en(new Date(2026, 11, 30)).recPend.length, 1); assert.equal(en(new Date(2026, 11, 31)).recPend.length, 0); assert.equal(en(new Date(2026, 11, 31)).opp.length, 1);
+});
+test('cambios repetibles y proyección', () => {
+  let d = c.VACIO(); const op = { t: 'put', col: 'mov', item: { id: 1, q: 1 } };
+  d = c.aplicar(c.aplicar(d, op), op); assert.equal(d.mov.length, 1); assert.equal(c.aplicar(d, { t: 'del', col: 'mov', id: 1 }).mov.length, 0);
+  cerca(c.proyeccion(1000, 100, 0, 1), 2200); cerca(c.proyeccion(1000, 0, 10, 2), 1210);
+});

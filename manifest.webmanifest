@@ -1,0 +1,2 @@
+{"id":"./","name":"Mis finanzas","short_name":"Finanzas","description":"Ahorro e inversión a largo plazo","lang":"es-MX","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#17141b","theme_color":"#17141b",
+"icons":[{"src":"iconos/192.png","sizes":"192x192","type":"image/png"},{"src":"iconos/512.png","sizes":"512x512","type":"image/png"},{"src":"iconos/mascara.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

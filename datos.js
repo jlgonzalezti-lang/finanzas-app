@@ -1,0 +1,56 @@
+// Guarda en el teléfono y sincroniza con el repositorio privado de datos.
+import { VACIO, MERCADO_VACIO, aplicar } from './core.js';
+const K = 'finanzas-v1', leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
+const g = leer();
+export const E = { datos: { ...VACIO(), ...g.datos }, mercado: { ...MERCADO_VACIO(), ...g.mercado }, cola: g.cola || [], cfg: g.cfg || null, estado: '', ejemplo: false };
+let avisar = () => { }, enCurso = null;
+export const alCambiar = f => { avisar = f; };
+const guardar = () => { if (!E.ejemplo) try { localStorage.setItem(K, JSON.stringify({ datos: E.datos, mercado: E.mercado, cola: E.cola, cfg: E.cfg })); } catch { E.estado = 'No se pudo guardar en el teléfono'; } };
+
+class ErrorGit extends Error { constructor(s) { super('GitHub ' + s); this.s = s; } }
+const api = async (cfg, ruta, op = {}, crudo) => {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${ruta}`, { ...op, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.token, Accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } });
+  if (r.status === 404 && !op.method) return null;
+  if (!r.ok) throw new ErrorGit(r.status);
+  return r.json();
+};
+const aB64 = t => { let s = ''; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
+const deB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+async function sinc() {
+  const cfg = E.cfg;
+  for (let i = 0; ; i++) {
+    const a = await api(cfg, 'datos.json'), n = E.cola.length;
+    let d = { ...VACIO(), ...(a ? JSON.parse(deB64(a.content)) : {}) };
+    for (const op of E.cola.slice(0, n)) d = aplicar(d, op);
+    if (n) {
+      try { await api(cfg, 'datos.json', { method: 'PUT', body: JSON.stringify({ message: 'Actualiza datos', content: aB64(JSON.stringify(d, null, 1)), ...(a && { sha: a.sha }) }) }); }
+      catch (e) { if ((e.s === 409 || e.s === 422) && i < 3) continue; throw e; }
+    }
+    E.cola = E.cola.slice(n);
+    E.datos = E.cola.reduce(aplicar, d);
+    if (!E.cola.length) break;
+  }
+  const m = await api(cfg, 'mercado.json', {}, true);
+  if (m) E.mercado = { ...MERCADO_VACIO(), ...m };
+}
+export function sincronizar() {
+  if (!E.cfg || E.ejemplo) return Promise.resolve();
+  return enCurso ||= sinc().then(() => { E.estado = ''; }, e => {
+    E.estado = e.s === 401 ? 'Tu llave de GitHub ya no sirve. Pon una nueva en Ajustes.' : e.s === 403 || e.s === 404 ? 'La llave no tiene permiso en el repositorio de datos.' : 'Sin conexión. Tus cambios están guardados en el teléfono.';
+  }).finally(() => { enCurso = null; guardar(); avisar(); });
+}
+export function cambiar(...ops) {
+  for (const op of ops) { E.datos = aplicar(E.datos, op); E.cola.push(op); }
+  guardar(); avisar(); return sincronizar();
+}
+export async function conectar(repo, token) {
+  const r = await fetch(`https://api.github.com/repos/${repo}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }).catch(() => null);
+  if (!r) return 'No hay conexión.';
+  if (r.status === 401) return 'La llave no es válida.';
+  if (!r.ok) return 'La llave no puede ver ese repositorio.';
+  const j = await r.json();
+  if (!j.private) return 'Ese repositorio es público. Usa uno privado.';
+  E.cfg = { repo, token }; guardar(); await sincronizar(); return E.estado;
+}
+export const desconectar = () => { E.cfg = null; E.estado = ''; guardar(); avisar(); };
