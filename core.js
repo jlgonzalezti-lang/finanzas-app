@@ -45,6 +45,15 @@ export function fechas(lista, hoy) {
   return { sig, ant: out.filter(x => x.d < T).pop() || null };
 }
 
+// Ahorro con rendimiento: tasa anual r%, pagada y reinvertida cada día. Arriba de `tope` paga r2%
+const interes = (s, x) => (x.tope && s > x.tope ? x.tope * x.r + (s - x.tope) * (x.r2 || 0) : s * x.r) / 36500;
+export function ahorro(x, hoy) {
+  if (!x.r || !x.f) return { a: x.a, dia: 0 };
+  const [y, m, d] = x.f.split('-').map(Number), n = Math.min(7300, Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(y, m - 1, d)) / 864e5));
+  let a = x.a; for (let i = 0; i < n; i++) a += interes(a, x);
+  return { a, dia: interes(a, x) };
+}
+
 const orden = m => [...m].sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : (a.tipo === 'venta') - (b.tipo === 'venta'));
 
 // Posiciones con costo promedio, hasta una fecha (inclusive)
@@ -113,7 +122,7 @@ export function resumen(datos, mercado, hoy) {
   }
   inst.sort((a, b) => b.val - a.val);
   const s = (l, k) => l.reduce((a, x) => a + (x[k] || 0), 0);
-  const ahorros = datos.ahorros.map(x => ({ ...x, mx: x.k === 'USD' ? (fx ? x.a * fx : null) : x.a }));
+  const ahorros = datos.ahorros.map(x => ({ ...x, ...ahorro(x, hoy) })).map(x => ({ ...x, mx: x.k === 'USD' ? (fx ? x.a * fx : null) : x.a }));
   const inv = s(inst, 'val'), costo = s(inst, 'costo'), total = inv + s(ahorros, 'mx');
   const F = fechas(datos.fechas, hoy);
   const dol = [...inst.filter(x => x.usd).map(x => [x.i, x.usd]), ...ahorros.filter(x => x.k === 'USD' && x.a > 0).map(x => [x.n || 'Sin nombre', x.a])];

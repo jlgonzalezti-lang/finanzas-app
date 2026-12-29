@@ -63,3 +63,12 @@ test('resumen del widget', () => {
   const p = c.pendiente({ ...d, mov: [...d.mov, { id: 2, f: '2026-12-28', i: 'X', tipo: 'compra', q: 1, p: 1000, ade: '2026-12-30' }] }, m, c.fechas(d.fechas, hoy).sig);
   assert.equal(p.ade, 1000); assert.equal(p.falta, 2000);
 });
+test('ahorro con rendimiento diario', () => {
+  const hoy = new Date(2026, 0, 11), x = { a: 10000, r: 15, f: '2026-01-10' };
+  cerca(c.ahorro(x, hoy).a, 10000 + 10000 * .15 / 365); cerca(c.ahorro(x, new Date(2026, 0, 10)).a, 10000);
+  assert.ok(Math.abs(c.ahorro(x, new Date(2027, 0, 10)).a - 10000 * (1 + .15 / 365) ** 365) < .001);
+  cerca(c.ahorro({ a: 30000, r: 15, tope: 25000, r2: 7, f: '2026-01-11' }, hoy).dia, (25000 * .15 + 5000 * .07) / 365);
+  cerca(c.ahorro({ a: 30000, r: 15, tope: 25000, f: '2026-01-11' }, hoy).dia, 25000 * .15 / 365);
+  cerca(c.ahorro({ a: 500 }, hoy).a, 500);
+  const r = c.resumen({ ...c.VACIO(), ahorros: [{ id: 1, n: 'A', k: 'MXN', ...x }] }, c.MERCADO_VACIO(), hoy); cerca(r.total, 10000 + 1500 / 365);
+});
