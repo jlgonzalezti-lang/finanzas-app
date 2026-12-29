@@ -1,5 +1,5 @@
 // Guarda en el teléfono y sincroniza con el repositorio privado de datos.
-import { VACIO, MERCADO_VACIO, aplicar, unir } from './core.js';
+import { VACIO, MERCADO_VACIO, aplicar, unir, viejos } from './core.js';
 const K = 'finanzas-v1', leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
 const g = leer();
 export const E = { datos: { ...VACIO(), ...g.datos }, mercado: { ...MERCADO_VACIO(), ...g.mercado }, cola: g.cola || [], cfg: g.cfg || null, estado: '', ejemplo: false };
@@ -39,6 +39,19 @@ export function sincronizar() {
   return enCurso ||= sinc().then(() => { E.estado = ''; }, e => {
     E.estado = e.s === 401 ? 'Tu llave de GitHub ya no sirve. Pon una nueva en Ajustes.' : e.s === 403 || e.s === 404 ? 'La llave no tiene permiso en el repositorio de datos.' : 'Sin conexión. Tus cambios están guardados en el teléfono.';
   }).finally(() => { enCurso = null; guardar(); avisar(); });
+}
+// Al abrir la app pide precios nuevos: escribir pedido.json arranca la actualización en GitHub
+let pedido = 0;
+export async function pedirPrecios() {
+  const cfg = E.cfg, antes = E.mercado.act; if (!cfg || E.ejemplo || !E.datos.mov.length || !viejos(antes, new Date()) || Date.now() - pedido < 6e5) return;
+  pedido = Date.now();
+  try {
+    const a = await api(cfg, 'pedido.json');
+    await api(cfg, 'pedido.json', { method: 'PUT', body: JSON.stringify({ message: 'Pide precios', content: aB64(JSON.stringify({ t: new Date().toISOString() })), ...(a && { sha: a.sha }) }) });
+    E.pidiendo = true; avisar();
+    for (const s of [30, 20, 20, 30, 40]) { await new Promise(r => setTimeout(r, s * 1000)); await sincronizar(); if (E.mercado.act !== antes) break; }
+  } catch { }
+  E.pidiendo = false; avisar();
 }
 export function cambiar(...ops) {
   for (const op of ops) { E.datos = aplicar(E.datos, op); E.cola.push(op); }

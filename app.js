@@ -1,5 +1,5 @@
 import * as C from './core.js';
-import { E, alCambiar, cambiar, sincronizar, conectar, desconectar, activarAvisos, avisosActivos } from './datos.js';
+import { E, alCambiar, cambiar, sincronizar, conectar, desconectar, activarAvisos, avisosActivos, pedirPrecios } from './datos.js';
 import { ejemplo } from './ejemplo.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), hoja = $('#hoja');
@@ -68,7 +68,7 @@ function pintar() {
 <details class="row" data-k="largo"><summary><b>Meta a largo plazo</b><b class="r">${largo ? p0(R.total / largo) : 'Sin meta'}</b><span class="sub">${largo ? `Vas en ${m(R.total)} de ${m(largo)}` : 'Cuánto quieres juntar'}</span></summary><div class="body">${largo ? barra(R.total / largo) : ''}<button data-a="meta" data-id="largo">Editar meta</button></div></details>`;
   if (R.inst.some(i => i.sec || i.pais)) h += `<details class="row" data-k="div"><summary><b>Diversificación</b><b class="r">${p0(C.reparto(R.inst, 'sec')[0][1])} ${x(C.reparto(R.inst, 'sec')[0][0])}</b><span class="sub">Por sector y país</span></summary><div class="body">${['sec', 'pais'].map(k => `<p class="sub">${k === 'sec' ? 'Sector' : 'País'}</p>${C.reparto(R.inst, k).map(([n, v]) => `<div class="rep"><span>${x(n)}</span><span>${p0(v)}</span></div>${barra(v)}`).join('')}`).join('')}</div></details>`;
   if (R.extra) h += `<div class="row fila"><b>Dividendos</b><b class="r ${cl(R.extra)}">${sg(R.extra)}</b><span class="sub">Dinero ya recibido</span></div>`;
-  h += `</div><p class="foot pad">${M.act ? `Precios actualizados el ${ff(new Date(M.act), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '')}. ` : ''}Es análisis, no garantía. Montos en pesos.</p>`;
+  h += `</div><p class="foot pad">${E.pidiendo ? 'Buscando precios nuevos… ' : M.act ? `Precios actualizados el ${ff(new Date(M.act), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '')}. ` : ''}Es análisis, no garantía. Montos en pesos.</p>`;
   app.innerHTML = h;
   for (const d of app.querySelectorAll('details')) d.open = abiertos.has(d.dataset.k);
 }
@@ -174,8 +174,9 @@ function decidir(i, v) { const o = buscar(i); deshacer = { id: i, t: o.t, v, g: 
 app.onclick = e => { const b = e.target.closest('[data-a]'); if (b) acc[b.dataset.a](b); };
 
 if (new URLSearchParams(location.search).has('ejemplo')) Object.assign(E, ejemplo(), { ejemplo: true, cola: [], cfg: null, estado: '' });
-alCambiar(pintar); pintar(); sincronizar();
+const poner = () => sincronizar().then(pedirPrecios);
+alCambiar(pintar); pintar(); poner();
 let dia = new Date().getDate();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (new Date().getDate() !== dia) { dia = new Date().getDate(); deshacer = null; pintar(); } sincronizar(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (new Date().getDate() !== dia) { dia = new Date().getDate(); deshacer = null; pintar(); } poner(); });
 addEventListener('online', sincronizar);
 navigator.serviceWorker?.register('sw.js').catch(() => { });

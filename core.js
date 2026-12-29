@@ -25,6 +25,14 @@ export function unir(analisis, precios) {
   const inst = { ...m.inst }; for (const [i, x] of Object.entries(precios.inst || {})) inst[i] = { ...x, ...inst[i], p: x.p, t: x.t };
   return { ...m, inst, act: precios.act, fx: precios.fx, fxh: precios.fxh || {}, hist: precios.hist || {} };
 }
+// ¿Hay precios más nuevos que pedir? Mercado abierto: cada 15 min. Cerrado: hasta tener el cierre (horas UTC, invierno y verano)
+export function viejos(act, ahora) {
+  const t = Date.parse(act || 0) || 0, d = new Date(ahora), m = d.getUTCHours() * 60 + d.getUTCMinutes(), habil = [1, 2, 3, 4, 5].includes(d.getUTCDay());
+  if (habil && m >= 810 && m < 1290) return +ahora - t > 9e5;
+  const c = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 21, 20)); if (c > ahora) c.setUTCDate(c.getUTCDate() - 1);
+  while (!(c.getUTCDay() % 6)) c.setUTCDate(c.getUTCDate() - 1);
+  return t < +c;
+}
 // El precio más reciente: el automático o el que escribiste
 export function precioDe(datos, mercado, i) {
   const a = mercado.inst[i], b = datos.precios?.[i];

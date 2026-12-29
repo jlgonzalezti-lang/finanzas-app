@@ -72,3 +72,9 @@ test('ahorro con rendimiento diario', () => {
   cerca(c.ahorro({ a: 500 }, hoy).a, 500);
   const r = c.resumen({ ...c.VACIO(), ahorros: [{ id: 1, n: 'A', k: 'MXN', ...x }] }, c.MERCADO_VACIO(), hoy); cerca(r.total, 10000 + 1500 / 365);
 });
+test('cuándo pedir precios', () => {
+  const v = (act, h) => c.viejos(act, new Date(h));
+  assert.equal(v('2026-12-29T17:00:00Z', '2026-12-29T17:10:00Z'), false); assert.equal(v('2026-12-29T17:00:00Z', '2026-12-29T17:20:00Z'), true);
+  assert.equal(v('2026-12-29T21:28:00Z', '2026-12-29T23:00:00Z'), false); assert.equal(v('2026-12-29T18:26:00Z', '2026-12-29T23:00:00Z'), true);
+  assert.equal(v('2027-01-01T21:29:00Z', '2027-01-03T18:00:00Z'), false); assert.equal(v('2026-12-31T21:29:00Z', '2027-01-04T05:00:00Z'), true); assert.equal(v(undefined, '2026-12-29T17:10:00Z'), true);
+});
