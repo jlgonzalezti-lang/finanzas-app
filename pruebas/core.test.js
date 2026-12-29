@@ -53,3 +53,10 @@ test('lo que ya tenía: ganancia real, sin inflar el periodo', () => {
   pr.inst.ABC.t = '2026-12-28T20:00:00Z'; assert.equal(c.precioDe(d, c.unir(null, pr), 'ABC'), 95);
   assert.equal(c.clave('abc *'), 'ABC'); assert.equal(c.clave('FEMSA UBD'), 'FEMSAUBD');
 });
+test('años para el retiro', () => {
+  const p = { edad: 30, retiro: 60, f: '2026-01-10' }, r = (a, m, d) => c.retiro(p, new Date(a, m, d));
+  cerca(Math.round(r(2026, 0, 10).anios * 10) / 10, 30); assert.equal(r(2026, 0, 10).edad, 30); assert.equal(r(2026, 0, 10).en, 2056);
+  assert.equal(r(2027, 0, 11).edad, 31); assert.equal(r(2026, 11, 20).edad, 30); assert.equal(r(2060, 0, 1).anios, 0);
+  assert.equal(c.retiro(undefined, new Date()), null);
+  assert.equal(c.aplicar(c.VACIO(), { t: 'perfil', val: p }).perfil.retiro, 60);
+});

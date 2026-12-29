@@ -12,6 +12,7 @@ export function aplicar(datos, op) {
   if (op.t === 'put') { const l = d[op.col], i = l.findIndex(x => x.id === op.item.id); if (i < 0) l.push(op.item); else l[i] = op.item; }
   if (op.t === 'del') d[op.col] = d[op.col].filter(x => x.id !== op.id);
   if (op.t === 'meta') d.metas[op.k] = op.val;
+  if (op.t === 'perfil') d.perfil = op.val;
   if (op.t === 'dec') { if (op.val) d.dec[op.id] = op.val; else delete d.dec[op.id]; }
   if (op.t === 'precio') d.precios = { ...d.precios, [op.i]: { p: op.p, f: op.f } };
   return d;
@@ -143,6 +144,13 @@ export function serie(datos, mercado) {
 }
 
 // Proyección con aportaciones mensuales y rendimiento anual en %
+// Retiro: con la edad que diste en la fecha `f`, cuánto falta hoy
+export function retiro(perfil, hoy) {
+  if (!perfil?.edad || !perfil.retiro) return null;
+  const [a, m, d] = perfil.f.split('-').map(Number), fin = new Date(a + perfil.retiro - perfil.edad, m - 1, d);
+  const anios = Math.max(0, (fin - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 31557600000);
+  return { anios, a: perfil.retiro, en: fin.getFullYear(), edad: Math.floor(perfil.retiro - anios + .01) };
+}
 export function proyeccion(total, mensual, anual, anios) {
   const r = Math.pow(1 + anual / 100, 1 / 12) - 1, n = anios * 12;
   return r ? total * (1 + r) ** n + mensual * ((1 + r) ** n - 1) / r : total + mensual * n;

@@ -14,7 +14,7 @@ export function ejemplo() {
   }
   const it = (id, t, a, us, w) => ({ id, t, a, us, w, fuentes: [] });
   return {
-    datos: { v: 1, mov, fechas: F, ahorros: [{ id: 'a1', n: 'CETES', a: 37150, k: 'MXN' }, { id: 'a2', n: 'Revolut', a: 600, k: 'USD' }], metas: { anual: 10, largo: 1000000 }, dec: {} },
+    datos: { v: 1, mov, fechas: F, ahorros: [{ id: 'a1', n: 'CETES', a: 37150, k: 'MXN' }, { id: 'a2', n: 'Revolut', a: 600, k: 'USD' }], metas: { anual: 10, largo: 1000000 }, dec: {}, perfil: { edad: 30, retiro: 65, f: dia(0) } },
     mercado: { v: 1, act: new Date().toISOString(), fx, fxh: {}, inst, hist, rec: { fecha: iso(sig.d), items: [it('r1', 'VOO', sig.monto * .5, true, 'Es la base de tu portafolio: unas 500 empresas de Estados Unidos en un solo instrumento.'), it('r2', 'MCD', sig.monto * .3, true, 'Está debajo de tu precio de compra y sigue dentro del peso que definiste.'), it('r3', 'WALMEX', sig.monto * .2, false, 'Suma pesos a un portafolio que ya depende mucho del dólar.')] }, opp: [it('o1', 'VXUS', 1000, true, 'No lo tienes. Agrega empresas de fuera de Estados Unidos, que hoy te faltan.')] },
   };
 }
