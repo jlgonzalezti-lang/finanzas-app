@@ -116,7 +116,7 @@ const acc = {
     const v = f.querySelector('[data-v]'), e = f.querySelector('[data-e]');
     if (v) {
       avisosActivos().then(a => { if (a) { v.textContent = 'Enviar aviso de prueba'; e.textContent = 'Los avisos están activos en este teléfono.'; } });
-      v.onclick = async () => { v.disabled = true; e.textContent = 'Activando…'; e.textContent = await activarAvisos() || 'Listo. En uno o dos minutos te llega un aviso de prueba.'; v.disabled = false; };
+      v.onclick = async () => { v.disabled = true; e.textContent = 'Activando…'; e.textContent = await activarAvisos() || (window.Android ? 'Listo. Debes ver un aviso de prueba arriba.' : 'Listo. En uno o dos minutos te llega un aviso de prueba.'); v.disabled = false; };
     }
     const d = f.querySelector('[data-d]'); if (d) d.onclick = () => { desconectar(); hoja.close(); };
   },

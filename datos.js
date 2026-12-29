@@ -51,9 +51,9 @@ export async function conectar(repo, token) {
   if (!r.ok) return 'La llave no puede ver ese repositorio.';
   const j = await r.json();
   if (!j.private) return 'Ese repositorio es público. Usa uno privado.';
-  E.cfg = { repo, token }; guardar(); await sincronizar(); return E.estado;
+  E.cfg = { repo, token }; window.Android?.llave(repo, token); guardar(); await sincronizar(); return E.estado;
 }
-export const desconectar = () => { E.cfg = null; E.estado = ''; guardar(); avisar(); };
+export const desconectar = () => { E.cfg = null; window.Android?.olvidar(); E.estado = ''; guardar(); avisar(); };
 
 // Avisos: las llaves se crean en el teléfono y viven solo en el repositorio privado
 const url64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -63,10 +63,16 @@ async function crearLlaves() {
   return { pub: url64(await crypto.subtle.exportKey('raw', k.publicKey)), priv: (await crypto.subtle.exportKey('jwk', k.privateKey)).d };
 }
 export const avisosActivos = async () => {
+  if (window.Android) return Android.activos();
   if (!('PushManager' in window) || Notification.permission !== 'granted') return false;
   const r = await navigator.serviceWorker.getRegistration(); return !!(await r?.pushManager.getSubscription());
 };
 export async function activarAvisos() {
+  // En la APK los avisos son de Android
+  if (window.Android) return new Promise(ok => {
+    window.alResponderAvisos = si => ok(si ? '' : 'Android no dio permiso. Actívalo en Ajustes, Apps, Finanzas, Notificaciones.');
+    Android.llave(E.cfg.repo, E.cfg.token); Android.activar();
+  });
   if (!('PushManager' in window)) return 'Este navegador no permite avisos. Abre la app instalada con Chrome.';
   if (await Notification.requestPermission() !== 'granted') return 'Android no dio permiso. Actívalo en los ajustes de la app.';
   try {
