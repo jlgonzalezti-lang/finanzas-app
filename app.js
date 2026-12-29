@@ -1,5 +1,5 @@
 import * as C from './core.js';
-import { E, alCambiar, cambiar, sincronizar, conectar, desconectar } from './datos.js';
+import { E, alCambiar, cambiar, sincronizar, conectar, desconectar, activarAvisos, avisosActivos } from './datos.js';
 import { ejemplo } from './ejemplo.js';
 
 const $ = s => document.querySelector(s), app = $('#app'), hoja = $('#hoja');
@@ -112,7 +112,12 @@ const acc = {
   comprada: b => { const o = buscar(b.dataset.id), sig = C.fechas(E.datos.fechas, new Date()).sig, p = E.mercado.inst[o.t]?.p; hojaMov({ i: o.t, p, q: p ? Math.floor(o.a / p * 1e4) / 1e4 : 0, ...(o.g === 'O' && sig && { ade: C.iso(sig.d) }) }, () => { deshacer = null; return [{ t: 'dec', id: o.id, val: 'comprada' }]; }); },
   deshacer: () => { const d = deshacer; deshacer = null; cambiar({ t: 'dec', id: d.id, val: null }); },
   ajustes: () => {
-    const c = E.cfg, f = abrir('Ajustes', E.ejemplo ? '<p class="sub">Estás viendo datos inventados. Nada de lo que cambies se guarda.</p>' : c ? `<p>Tus datos se guardan en <b>${x(c.repo)}</b>, tu repositorio privado.</p><p class="sub">${E.cola.length ? 'Hay cambios por enviar.' : 'Todo está sincronizado.'}</p><button type="button" data-d>Quitar llave de este teléfono</button>` : `<p class="sub">Conecta tu repositorio privado para respaldar tus datos y recibir los análisis. Mientras tanto, todo se guarda solo en este teléfono.</p>${campo('repo', 'Repositorio', (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' : 'usuario/') + 'finanzas-datos', 'autocapitalize="off" spellcheck="false"')}${campo('token', 'Llave de GitHub', '', 'type="password" autocapitalize="off"')}`, async v => { if (!/^[\w.-]+\/[\w.-]+$/.test(v.repo.trim())) return 'El repositorio va como usuario/nombre.'; if (!v.token.trim()) return 'Falta la llave.'; return conectar(v.repo.trim(), v.token.trim()); }, { boton: E.ejemplo || c ? '' : 'Conectar' });
+    const c = E.cfg, f = abrir('Ajustes', E.ejemplo ? '<p class="sub">Estás viendo datos inventados. Nada de lo que cambies se guarda.</p>' : c ? `<p>Tus datos se guardan en <b>${x(c.repo)}</b>, tu repositorio privado.</p><p class="sub">${E.cola.length ? 'Hay cambios por enviar.' : 'Todo está sincronizado.'}</p><div class="act pl"><button type="button" class="yes" data-v>Activar avisos</button></div><p class="sub" data-e role="status"></p><button type="button" data-d>Quitar llave de este teléfono</button>` : `<p class="sub">Conecta tu repositorio privado para respaldar tus datos y recibir los análisis. Mientras tanto, todo se guarda solo en este teléfono.</p>${campo('repo', 'Repositorio', (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' : 'usuario/') + 'finanzas-datos', 'autocapitalize="off" spellcheck="false"')}${campo('token', 'Llave de GitHub', '', 'type="password" autocapitalize="off"')}`, async v => { if (!/^[\w.-]+\/[\w.-]+$/.test(v.repo.trim())) return 'El repositorio va como usuario/nombre.'; if (!v.token.trim()) return 'Falta la llave.'; return conectar(v.repo.trim(), v.token.trim()); }, { boton: E.ejemplo || c ? '' : 'Conectar' });
+    const v = f.querySelector('[data-v]'), e = f.querySelector('[data-e]');
+    if (v) {
+      avisosActivos().then(a => { if (a) { v.textContent = 'Enviar aviso de prueba'; e.textContent = 'Los avisos están activos en este teléfono.'; } });
+      v.onclick = async () => { v.disabled = true; e.textContent = 'Activando…'; e.textContent = await activarAvisos() || 'Listo. En uno o dos minutos te llega un aviso de prueba.'; v.disabled = false; };
+    }
     const d = f.querySelector('[data-d]'); if (d) d.onclick = () => { desconectar(); hoja.close(); };
   },
 };

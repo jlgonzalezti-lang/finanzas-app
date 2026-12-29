@@ -54,3 +54,33 @@ export async function conectar(repo, token) {
   E.cfg = { repo, token }; guardar(); await sincronizar(); return E.estado;
 }
 export const desconectar = () => { E.cfg = null; E.estado = ''; guardar(); avisar(); };
+
+// Avisos: las llaves se crean en el teléfono y viven solo en el repositorio privado
+const url64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const de64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function crearLlaves() {
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+  return { pub: url64(await crypto.subtle.exportKey('raw', k.publicKey)), priv: (await crypto.subtle.exportKey('jwk', k.privateKey)).d };
+}
+export const avisosActivos = async () => {
+  if (!('PushManager' in window) || Notification.permission !== 'granted') return false;
+  const r = await navigator.serviceWorker.getRegistration(); return !!(await r?.pushManager.getSubscription());
+};
+export async function activarAvisos() {
+  if (!('PushManager' in window)) return 'Este navegador no permite avisos. Abre la app instalada con Chrome.';
+  if (await Notification.requestPermission() !== 'granted') return 'Android no dio permiso. Actívalo en los ajustes de la app.';
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    for (let i = 0; ; i++) {
+      const a = await api(E.cfg, 'telefonos.json'), t = a ? JSON.parse(deB64(a.content)) : { llaves: await crearLlaves(), subs: [] };
+      let s = await reg.pushManager.getSubscription();
+      if (s && url64(s.options.applicationServerKey) !== t.llaves.pub) { await s.unsubscribe(); s = null; }
+      s ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: de64(t.llaves.pub) });
+      const j = s.toJSON();
+      t.subs = [...t.subs.filter(z => z.endpoint !== j.endpoint), { endpoint: j.endpoint, keys: j.keys }];
+      t.act = new Date().toISOString();
+      try { await api(E.cfg, 'telefonos.json', { method: 'PUT', body: JSON.stringify({ message: 'Activa avisos', content: aB64(JSON.stringify(t, null, 1)), ...(a && { sha: a.sha }) }) }); return ''; }
+      catch (e) { if ((e.s === 409 || e.s === 422) && i < 3) continue; throw e; }
+    }
+  } catch (e) { return e.s ? 'La llave no pudo guardar en el repositorio.' : 'No se pudo activar. Revisa tu conexión e intenta otra vez.'; }
+}
