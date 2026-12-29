@@ -69,10 +69,11 @@ dialog{width:100%;max-width:520px;max-height:92dvh;margin:auto auto 0;border:0;b
 dialog::backdrop{background:#000a}dialog h2{margin:0 0 8px}dialog .fila{padding-inline:0}dialog .add{margin:10px 0 0}dialog p+p,dialog p+button{margin-top:8px}
 dialog .yes{background:var(--next);color:var(--deep);border-color:var(--next)}button:disabled{opacity:.5}
 dialog .two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.tot{margin-top:12px}.err{color:var(--down);margin-top:10px}.err:empty{display:none}
-.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.seg label{margin:0}.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg label{margin:0}.seg input{position:absolute;opacity:0;width:1px;height:1px}
 .seg span{display:grid;place-items:center;height:44px;border:1px solid #6d6478;border-radius:22px;color:var(--ink);font-weight:600}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}.seg input:focus-visible+span{outline:2px solid var(--next);outline-offset:2px}
 input[type=date]{color-scheme:dark}
 @media(min-width:560px){dialog{margin:auto;border-radius:24px}}
 .luz{font-weight:500;margin-bottom:12px}h2+div>:first-child{border-top:0}
 .act.pl+.act.pl{padding-top:10px}
+.seg span{font-size:15px;text-align:center;line-height:1.1}

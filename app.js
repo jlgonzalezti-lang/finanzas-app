@@ -50,14 +50,14 @@ function pintar() {
     const l = LUZ[i.s];
     h += `<details class="row" data-k="p${x(i.i)}"><summary><b>${x(i.i)}${i.us ? US : ''}</b><b class="r">${m(i.val)}</b><span class="sub">${x(i.n)}${i.s && i.s !== 'verde' ? `${i.n ? ' · ' : ''}<span class="${l[0]}">${l[1]}</span>` : ''}</span><span class="r g ${i.sinPrecio ? 'sub' : cl(i.g)}">${i.sinPrecio ? 'Falta precio' : `${sg(i.g)} (${pc(i.costo ? i.g / i.costo : 0)})`}</span></summary><div class="body">${l ? `<p class="luz"><span class="${l[0]}">● ${l[1]}.</span> ${x(i.w)}</p>${fuentes(i.fuentes)}` : ''}<dl><dt>Títulos</dt><dd>${nf(i.q)}</dd><dt>Invertido</dt><dd>${m(i.costo)}</dd>${i.usd ? `<dt>Valor en dólares</dt><dd>${u(i.usd)}</dd>` : ''}${R.desde && i.i in R.desde.por ? `<dt>Desde tu fecha anterior</dt><dd class="${cl(R.desde.por[i.i])}">${sg(R.desde.por[i.i])}</dd>` : ''}${i.porInst != null ? `<dt>Por el instrumento</dt><dd class="${cl(i.porInst)}">${sg(i.porInst)}</dd><dt>Por el dólar</dt><dd class="${cl(i.porDolar)}">${sg(i.porDolar)}</dd>` : ''}${i.div ? `<dt>Dividendos</dt><dd>${m(i.div)}</dd>` : ''}</dl><div class="act pl"><button data-a="mov" data-i="${x(i.i)}">Registrar</button><button data-a="lista" data-i="${x(i.i)}">Movimientos</button></div>${M.inst[i.i]?.p == null ? `<div class="act pl"><button data-a="valor" data-i="${x(i.i)}">Actualizar valor</button></div>` : ''}</div></details>`;
   }
-  h += `</div><button class="add" data-a="mov">Registrar compra o venta</button><h2 class="pad">Mis ahorros</h2><div>${R.ahorros.map(a => `<button class="row fila" data-a="ahorro" data-id="${x(a.id)}"><b>${x(a.n)}${a.k === 'USD' ? US : ''}</b><b class="r">${a.mx == null ? u(a.a) : m(a.mx)}</b><span class="sub">${a.k === 'USD' ? u(a.a) + ' en dólares' : 'En pesos'}</span><span class="r edit">Editar</span></button>`).join('')}</div><button class="add" data-a="ahorro">Agregar ahorro</button>`;
+  h += `</div><button class="add" data-a="mov">Registrar compra</button><h2 class="pad">Mis ahorros</h2><div>${R.ahorros.map(a => `<button class="row fila" data-a="ahorro" data-id="${x(a.id)}"><b>${x(a.n)}${a.k === 'USD' ? US : ''}</b><b class="r">${a.mx == null ? u(a.a) : m(a.mx)}</b><span class="sub">${a.k === 'USD' ? u(a.a) + ' en dólares' : 'En pesos'}</span><span class="r edit">Editar</span></button>`).join('')}</div><button class="add" data-a="ahorro">Agregar ahorro</button>`;
   // plan
   const { anual, largo } = D.metas, mensual = D.fechas.reduce((a, f) => a + f.monto, 0), y = R.anio;
   h += `<h2 class="pad">Mi plan</h2><div><button class="row fila" data-a="fechas"><b>Mis fechas</b><b class="r">${m(mensual)} al mes</b><span class="sub">${x([...D.fechas].sort((a, b) => a.dia - b.dia).map(f => `Día ${f.dia}: ${m(f.monto)}`).join(', ') || 'Sin fechas')}</span><span class="r edit">Editar</span></button>
 <details class="row" data-k="anual"><summary><b>Meta anual</b><b class="r">${anual ? (y ? pc(y.pct) + ' de ' : '') + nf(anual) + '%' : 'Sin meta'}</b><span class="sub">Rendimiento de ${new Date().getFullYear()}</span></summary><div class="body">${anual && y ? barra(y.pct * 100 / anual) : ''}<button data-a="meta" data-id="anual">Editar meta</button></div></details>
 <details class="row" data-k="largo"><summary><b>Meta a largo plazo</b><b class="r">${largo ? p0(R.total / largo) : 'Sin meta'}</b><span class="sub">${largo ? `Vas en ${m(R.total)} de ${m(largo)}` : 'Cuánto quieres juntar'}</span></summary><div class="body">${largo ? barra(R.total / largo) : ''}${anual ? `<dl>${[5, 10, 20].map(a => `<dt>En ${a} años</dt><dd>${m(C.proyeccion(R.total, mensual, anual, a))}</dd>`).join('')}</dl><p class="sub">Proyección si aportas ${m(mensual)} al mes y todo rinde ${nf(anual)}% al año. No es una garantía.</p>` : ''}<button data-a="meta" data-id="largo">Editar meta</button></div></details>`;
   if (R.inst.some(i => i.sec || i.pais)) h += `<details class="row" data-k="div"><summary><b>Diversificación</b><b class="r">${p0(C.reparto(R.inst, 'sec')[0][1])} ${x(C.reparto(R.inst, 'sec')[0][0])}</b><span class="sub">Por sector y país</span></summary><div class="body">${['sec', 'pais'].map(k => `<p class="sub">${k === 'sec' ? 'Sector' : 'País'}</p>${C.reparto(R.inst, k).map(([n, v]) => `<div class="rep"><span>${x(n)}</span><span>${p0(v)}</span></div>${barra(v)}`).join('')}`).join('')}</div></details>`;
-  if (R.extra) h += `<div class="row fila"><b>Ventas y dividendos</b><b class="r ${cl(R.extra)}">${sg(R.extra)}</b><span class="sub">Ganancia ya cobrada</span></div>`;
+  if (R.extra) h += `<div class="row fila"><b>Dividendos</b><b class="r ${cl(R.extra)}">${sg(R.extra)}</b><span class="sub">Dinero ya recibido</span></div>`;
   h += `</div><p class="foot pad">${M.act ? `Precios actualizados el ${ff(new Date(M.act), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '')}. ` : ''}Es análisis, no garantía. Montos en pesos.</p>`;
   app.innerHTML = h;
   for (const d of app.querySelectorAll('details')) d.open = abiertos.has(d.dataset.k);
@@ -79,8 +79,8 @@ hoja.onclick = e => { if (e.target === hoja) hoja.close(); };
 function hojaMov(pre = {}, alListo) {
   const D = E.datos, M = E.mercado, hoy = C.iso(new Date()), nombres = [...new Set([...Object.keys(M.inst), ...D.mov.map(z => z.i)])];
   const tipo = pre.ini ? 'ini' : pre.tipo || (pre.i || D.mov.length ? 'compra' : 'ini');
-  const dos = v => v ? String(Math.round(v * 100) / 100) : '', total = pre.q && pre.p ? pre.q * pre.p + (pre.tipo === 'venta' ? -1 : 1) * (pre.c || 0) : 0;
-  const f = abrir(pre.id ? 'Editar' : 'Registrar', `<div class="seg">${[['ini', 'Ya lo tengo'], ['compra', 'Compra nueva'], ['venta', 'Venta'], ['dividendo', 'Dividendo']].map(([v, t]) => `<label><input type="radio" name="tipo" value="${v}" ${tipo === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+  const dos = v => v ? String(Math.round(v * 100) / 100) : '', total = pre.q && pre.p ? pre.q * pre.p + (pre.c || 0) : 0;
+  const f = abrir(pre.id ? 'Editar' : 'Registrar', `<div class="seg">${[['ini', 'Ya lo tengo'], ['compra', 'Compra nueva'], ['dividendo', 'Dividendo']].map(([v, t]) => `<label><input type="radio" name="tipo" value="${v}" ${tipo === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
 <div class="two">${campo('i', 'Instrumento', pre.i, 'list="lis" autocapitalize="characters" placeholder="VOO" maxlength="20"')}<div class="noDiv">${campo('q', 'Títulos', nf(pre.q || 0))}</div></div><datalist id="lis">${nombres.map(n => `<option value="${x(n)}">`).join('')}</datalist>
 <div class="noIni">${campo('f', 'Fecha', pre.f || hoy, `type="date" max="${hoy}"`)}</div>
 ${campo('tot', '<span class="tt"></span>', dos(pre.monto || (pre.id ? total : 0)))}<div class="siIni">${campo('vi', 'Valor actual en pesos', dos(pre.vi))}</div><p class="sub tot"></p>`, v => {
@@ -97,17 +97,16 @@ ${campo('tot', '<span class="tt"></span>', dos(pre.monto || (pre.id ? total : 0)
         o.ini = true; o.vi = C.num(v.vi); if (!o.vi) return 'Falta el valor actual.';
         if (o.vi !== pre.vi || q !== pre.q) ops.push({ t: 'precio', i, p: o.vi / q, f: new Date().toISOString() });
       }
-      if (v.tipo === 'venta') { const t = C.posiciones(otros, v.f)[i]?.q || 0; if (q > t + 1e-9) return `En esa fecha tenías ${nf(t) || 0} títulos de ${i}.`; }
       if (pre.ade) o.ade = pre.ade;
     }
     cambiar({ t: 'put', col: 'mov', item: o }, ...ops, ...(alListo?.() || []));
   }, { borrar: pre.id && (() => cambiar({ t: 'del', col: 'mov', id: pre.id })) });
   const q = s => f.querySelector(s); let propio = !!pre.id, auto = '';
   const ver = e => {
-    const v = Object.fromEntries(new FormData(f)), t = v.tipo, i = C.clave(v.i), n = C.num(v.q), tc = t === 'compra' || t === 'venta';
+    const v = Object.fromEntries(new FormData(f)), t = v.tipo, i = C.clave(v.i), n = C.num(v.q), tc = t === 'compra';
     if (e?.target.name === 'tot') propio = !!v.tot;
     q('.noIni').hidden = t === 'ini'; q('.siIni').hidden = t !== 'ini'; q('.noDiv').hidden = t === 'dividendo';
-    q('.tt').textContent = { ini: 'Total invertido en pesos', compra: 'Total que pagaste en pesos', venta: 'Total que recibiste en pesos', dividendo: 'Dividendo recibido en pesos' }[t];
+    q('.tt').textContent = { ini: 'Total invertido en pesos', compra: 'Total que pagaste en pesos', dividendo: 'Dividendo recibido en pesos' }[t];
     // costo automático con el precio de ese día; se cambia por el total real
     const px = tc && (v.f === hoy ? C.precioDe(D, M, i) : C.precioEn(M.hist, i, v.f || hoy));
     if (!propio) { const nuevo = tc && px && n ? dos(px * n) : ''; if (nuevo || f.elements.tot.value === auto) f.elements.tot.value = auto = nuevo; }
