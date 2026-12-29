@@ -43,3 +43,13 @@ test('cambios repetibles y proyección', () => {
   d = c.aplicar(c.aplicar(d, op), op); assert.equal(d.mov.length, 1); assert.equal(c.aplicar(d, { t: 'del', col: 'mov', id: 1 }).mov.length, 0);
   cerca(c.proyeccion(1000, 100, 0, 1), 2200); cerca(c.proyeccion(1000, 0, 10, 2), 1210);
 });
+test('lo que ya tenía: ganancia real, sin inflar el periodo', () => {
+  let d = { ...c.VACIO(), fechas: [{ dia: 15, monto: 1 }], mov: [{ id: 1, f: '2026-12-28', i: 'ABC', tipo: 'compra', ini: true, q: 10, p: 1000 / 10, c: 0, vi: 950 }] };
+  d = c.aplicar(d, { t: 'precio', i: 'ABC', p: 95, f: '2026-12-29T02:00:00Z' });
+  const hoy = new Date(2026, 11, 28); let r = c.resumen(d, c.MERCADO_VACIO(), hoy);
+  cerca(r.g, -50); cerca(r.pct, -.05); cerca(r.desde.g, 0); cerca(r.anio.g, 0);
+  const pr = { act: '2026-12-30T00:00:00Z', fx: 18, inst: { ABC: { p: 97, us: true, n: 'Prueba', t: '2026-12-29T20:00:00Z' } } };
+  r = c.resumen(d, c.unir({ inst: { ABC: { s: 'verde' } } }, pr), hoy); cerca(r.total, 970); cerca(r.anio.g, 20); assert.equal(r.inst[0].s, 'verde'); assert.equal(r.inst[0].porInst, undefined);
+  pr.inst.ABC.t = '2026-12-28T20:00:00Z'; assert.equal(c.precioDe(d, c.unir(null, pr), 'ABC'), 95);
+  assert.equal(c.clave('abc *'), 'ABC'); assert.equal(c.clave('FEMSA UBD'), 'FEMSAUBD');
+});

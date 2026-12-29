@@ -48,7 +48,7 @@ function pintar() {
   h += `<h2 class="pad">Mis instrumentos</h2>${R.inst.length ? '' : `<p class="pad sub">${vacio ? 'Registra lo que ya tienes en GBM para empezar.' : 'Todavía no hay compras.'}</p>`}<div>`;
   for (const i of R.inst) {
     const l = LUZ[i.s];
-    h += `<details class="row" data-k="p${x(i.i)}"><summary><b>${x(i.i)}${i.us ? US : ''}</b><b class="r">${m(i.val)}</b><span class="sub">${x(i.n)}${i.s && i.s !== 'verde' ? `${i.n ? ' · ' : ''}<span class="${l[0]}">${l[1]}</span>` : ''}</span><span class="r g ${i.sinPrecio ? 'sub' : cl(i.g)}">${i.sinPrecio ? 'Falta precio' : `${sg(i.g)} (${pc(i.costo ? i.g / i.costo : 0)})`}</span></summary><div class="body">${l ? `<p class="luz"><span class="${l[0]}">● ${l[1]}.</span> ${x(i.w)}</p>${fuentes(i.fuentes)}` : ''}<dl><dt>Títulos</dt><dd>${nf(i.q)}</dd><dt>Invertido</dt><dd>${m(i.costo)}</dd>${i.usd ? `<dt>Valor en dólares</dt><dd>${u(i.usd)}</dd>` : ''}${R.desde && i.i in R.desde.por ? `<dt>Desde tu fecha anterior</dt><dd class="${cl(R.desde.por[i.i])}">${sg(R.desde.por[i.i])}</dd>` : ''}${i.porInst != null ? `<dt>Por el instrumento</dt><dd class="${cl(i.porInst)}">${sg(i.porInst)}</dd><dt>Por el dólar</dt><dd class="${cl(i.porDolar)}">${sg(i.porDolar)}</dd>` : ''}${i.div ? `<dt>Dividendos</dt><dd>${m(i.div)}</dd>` : ''}</dl><div class="act pl"><button data-a="mov" data-i="${x(i.i)}">Registrar</button><button data-a="lista" data-i="${x(i.i)}">Movimientos</button></div></div></details>`;
+    h += `<details class="row" data-k="p${x(i.i)}"><summary><b>${x(i.i)}${i.us ? US : ''}</b><b class="r">${m(i.val)}</b><span class="sub">${x(i.n)}${i.s && i.s !== 'verde' ? `${i.n ? ' · ' : ''}<span class="${l[0]}">${l[1]}</span>` : ''}</span><span class="r g ${i.sinPrecio ? 'sub' : cl(i.g)}">${i.sinPrecio ? 'Falta precio' : `${sg(i.g)} (${pc(i.costo ? i.g / i.costo : 0)})`}</span></summary><div class="body">${l ? `<p class="luz"><span class="${l[0]}">● ${l[1]}.</span> ${x(i.w)}</p>${fuentes(i.fuentes)}` : ''}<dl><dt>Títulos</dt><dd>${nf(i.q)}</dd><dt>Invertido</dt><dd>${m(i.costo)}</dd>${i.usd ? `<dt>Valor en dólares</dt><dd>${u(i.usd)}</dd>` : ''}${R.desde && i.i in R.desde.por ? `<dt>Desde tu fecha anterior</dt><dd class="${cl(R.desde.por[i.i])}">${sg(R.desde.por[i.i])}</dd>` : ''}${i.porInst != null ? `<dt>Por el instrumento</dt><dd class="${cl(i.porInst)}">${sg(i.porInst)}</dd><dt>Por el dólar</dt><dd class="${cl(i.porDolar)}">${sg(i.porDolar)}</dd>` : ''}${i.div ? `<dt>Dividendos</dt><dd>${m(i.div)}</dd>` : ''}</dl><div class="act pl"><button data-a="mov" data-i="${x(i.i)}">Registrar</button><button data-a="lista" data-i="${x(i.i)}">Movimientos</button></div>${M.inst[i.i]?.p == null ? `<div class="act pl"><button data-a="valor" data-i="${x(i.i)}">Actualizar valor</button></div>` : ''}</div></details>`;
   }
   h += `</div><button class="add" data-a="mov">Registrar compra o venta</button><h2 class="pad">Mis ahorros</h2><div>${R.ahorros.map(a => `<button class="row fila" data-a="ahorro" data-id="${x(a.id)}"><b>${x(a.n)}${a.k === 'USD' ? US : ''}</b><b class="r">${a.mx == null ? u(a.a) : m(a.mx)}</b><span class="sub">${a.k === 'USD' ? u(a.a) + ' en dólares' : 'En pesos'}</span><span class="r edit">Editar</span></button>`).join('')}</div><button class="add" data-a="ahorro">Agregar ahorro</button>`;
   // plan
@@ -77,23 +77,47 @@ function abrir(titulo, cuerpo, alGuardar, { borrar, boton = 'Guardar' } = {}) {
 hoja.onclick = e => { if (e.target === hoja) hoja.close(); };
 
 function hojaMov(pre = {}, alListo) {
-  const M = E.mercado, nombres = [...new Set([...Object.keys(M.inst), ...E.datos.mov.map(z => z.i)])];
-  const f = abrir(pre.id ? 'Editar movimiento' : 'Registrar', `<div class="seg">${[['compra', 'Compra'], ['venta', 'Venta'], ['dividendo', 'Dividendo']].map(([v, t]) => `<label><input type="radio" name="tipo" value="${v}" ${(pre.tipo || 'compra') === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
-<div class="two">${campo('i', 'Instrumento', pre.i, 'list="lis" autocapitalize="characters" placeholder="VOO" required maxlength="16"')}${campo('f', 'Fecha', pre.f || C.iso(new Date()), 'type="date" required')}</div><datalist id="lis">${nombres.map(n => `<option value="${x(n)}">`).join('')}</datalist>
-<div class="cv"><div class="two">${campo('q', 'Títulos', nf(pre.q || 0))}${campo('p', 'Precio en pesos', nf(pre.p || 0))}</div><div class="two">${campo('c', 'Comisión en pesos', nf(pre.c || 0))}${campo('fx', 'Dólar ese día (opcional)', nf(pre.fx || 0))}</div></div><div class="dv">${campo('monto', 'Dividendo recibido en pesos', nf(pre.monto || 0))}</div><p class="sub tot"></p>`, v => {
-    const i = v.i.trim().toUpperCase(), o = { id: pre.id || id(), f: v.f, i, tipo: v.tipo };
-    if (!i || !v.f) return 'Falta el instrumento o la fecha.';
-    if (v.f > C.iso(new Date())) return 'La fecha no puede ser futura.';
-    if (v.tipo === 'dividendo') { o.monto = C.num(v.monto); if (!o.monto) return 'Falta el monto del dividendo.'; }
+  const D = E.datos, M = E.mercado, hoy = C.iso(new Date()), nombres = [...new Set([...Object.keys(M.inst), ...D.mov.map(z => z.i)])];
+  const tipo = pre.ini ? 'ini' : pre.tipo || (pre.i || D.mov.length ? 'compra' : 'ini');
+  const dos = v => v ? String(Math.round(v * 100) / 100) : '', total = pre.q && pre.p ? pre.q * pre.p + (pre.tipo === 'venta' ? -1 : 1) * (pre.c || 0) : 0;
+  const f = abrir(pre.id ? 'Editar' : 'Registrar', `<div class="seg">${[['ini', 'Ya lo tengo'], ['compra', 'Compra nueva'], ['venta', 'Venta'], ['dividendo', 'Dividendo']].map(([v, t]) => `<label><input type="radio" name="tipo" value="${v}" ${tipo === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+<div class="two">${campo('i', 'Instrumento', pre.i, 'list="lis" autocapitalize="characters" placeholder="VOO" maxlength="20"')}<div class="noDiv">${campo('q', 'Títulos', nf(pre.q || 0))}</div></div><datalist id="lis">${nombres.map(n => `<option value="${x(n)}">`).join('')}</datalist>
+<div class="noIni">${campo('f', 'Fecha', pre.f || hoy, `type="date" max="${hoy}"`)}</div>
+${campo('tot', '<span class="tt"></span>', dos(pre.monto || (pre.id ? total : 0)))}<div class="siIni">${campo('vi', 'Valor actual en pesos', dos(pre.vi))}</div><p class="sub tot"></p>`, v => {
+    const i = C.clave(v.i), tot = C.num(v.tot), q = C.num(v.q), ini = v.tipo === 'ini', o = { id: pre.id || id(), f: ini ? pre.ini ? pre.f : hoy : v.f, i, tipo: ini ? 'compra' : v.tipo }, ops = [];
+    if (!i) return 'Falta el instrumento.';
+    if (!o.f || o.f > hoy) return 'Revisa la fecha.';
+    if (v.tipo === 'dividendo') { if (!tot) return 'Falta cuánto recibiste.'; o.monto = tot; }
     else {
-      o.q = C.num(v.q); o.p = C.num(v.p); o.c = C.num(v.c); if (!o.q || !o.p) return 'Faltan los títulos o el precio.';
-      const fx = C.num(v.fx) || E.mercado.fxh[v.f] || (v.f === C.iso(new Date()) && E.mercado.fx) || 0; if (fx) o.fx = fx;
-      if (v.tipo === 'venta') { const t = C.posiciones(E.datos.mov.filter(z => z.id !== o.id), v.f)[i]?.q || 0; if (o.q > t + 1e-9) return `En esa fecha tenías ${nf(t) || 0} títulos de ${i}.`; }
+      if (!q) return 'Faltan los títulos.'; if (!tot) return 'Falta el total.';
+      const otros = D.mov.filter(z => z.id !== o.id);
+      Object.assign(o, { q, p: tot / q, c: 0 });
+      if (ini) {
+        if (!pre.ini && C.posiciones(otros)[i]?.q) return `Ya registraste ${i}. Usa "Compra nueva" o edítalo en Movimientos.`;
+        o.ini = true; o.vi = C.num(v.vi); if (!o.vi) return 'Falta el valor actual.';
+        if (o.vi !== pre.vi || q !== pre.q) ops.push({ t: 'precio', i, p: o.vi / q, f: new Date().toISOString() });
+      }
+      if (v.tipo === 'venta') { const t = C.posiciones(otros, v.f)[i]?.q || 0; if (q > t + 1e-9) return `En esa fecha tenías ${nf(t) || 0} títulos de ${i}.`; }
       if (pre.ade) o.ade = pre.ade;
     }
-    cambiar({ t: 'put', col: 'mov', item: o }, ...(alListo?.() || []));
+    cambiar({ t: 'put', col: 'mov', item: o }, ...ops, ...(alListo?.() || []));
   }, { borrar: pre.id && (() => cambiar({ t: 'del', col: 'mov', id: pre.id })) });
-  const ver = () => { const v = Object.fromEntries(new FormData(f)), d = v.tipo === 'dividendo'; f.querySelector('.cv').hidden = d; f.querySelector('.dv').hidden = !d; const t = C.num(v.q) * C.num(v.p) + (v.tipo === 'venta' ? -1 : 1) * C.num(v.c); f.querySelector('.tot').textContent = !d && t > 0 ? `Total: ${m(t)}` : ''; };
+  const q = s => f.querySelector(s); let propio = !!pre.id, auto = '';
+  const ver = e => {
+    const v = Object.fromEntries(new FormData(f)), t = v.tipo, i = C.clave(v.i), n = C.num(v.q), tc = t === 'compra' || t === 'venta';
+    if (e?.target.name === 'tot') propio = !!v.tot;
+    q('.noIni').hidden = t === 'ini'; q('.siIni').hidden = t !== 'ini'; q('.noDiv').hidden = t === 'dividendo';
+    q('.tt').textContent = { ini: 'Total invertido en pesos', compra: 'Total que pagaste en pesos', venta: 'Total que recibiste en pesos', dividendo: 'Dividendo recibido en pesos' }[t];
+    // costo automático con el precio de ese día; se cambia por el total real
+    const px = tc && (v.f === hoy ? C.precioDe(D, M, i) : C.precioEn(M.hist, i, v.f || hoy));
+    if (!propio) { const nuevo = tc && px && n ? dos(px * n) : ''; if (nuevo || f.elements.tot.value === auto) f.elements.tot.value = auto = nuevo; }
+    const tot = C.num(f.elements.tot.value), vi = C.num(v.vi); let s = '';
+    if (t === 'ini' && tot && vi) s = `<b class="${cl(vi - tot)}">${sg(vi - tot)} (${vi < tot ? '−' : '+'}${Math.abs((vi / tot - 1) * 100).toFixed(2)}%)</b>${n ? ` · Costo promedio $${(tot / n).toLocaleString('es-MX', { maximumFractionDigits: 2 })}` : ''}`;
+    else if (tc && n && px && !propio) s = 'Costo estimado con el precio de ese día. Cámbialo por el total final que te dio GBM.';
+    else if (tc && n && tot) s = `$${(tot / n).toLocaleString('es-MX', { maximumFractionDigits: 2 })} por título`;
+    else if (tc && i && !px) s = 'Aún no tengo su precio. Pon el total que pagaste.';
+    q('.tot').innerHTML = s;
+  };
   f.oninput = ver; ver();
 }
 const hojaFecha = z => abrir(z ? 'Editar fecha' : 'Agregar fecha', `<div class="two">${campo('dia', 'Día del mes', z?.dia || '', 'inputmode="numeric" placeholder="15"')}${campo('monto', 'Monto en pesos', nf(z?.monto || 0))}</div><p class="sub">Si el mes no tiene ese día, se usa el último.</p>`, v => {
@@ -103,13 +127,14 @@ const hojaFecha = z => abrir(z ? 'Editar fecha' : 'Agregar fecha', `<div class="
 
 const acc = {
   mov: b => hojaMov({ i: b.dataset.i }),
-  lista: b => { const l = E.datos.mov.filter(z => z.i === b.dataset.i).sort((a, c) => a.f < c.f ? 1 : -1); const f = abrir('Movimientos de ' + b.dataset.i, l.map(z => `<button type="button" class="row fila" data-m="${x(z.id)}"><b>${may(z.tipo)}</b><b class="r">${m(z.monto || z.q * z.p)}</b><span class="sub">${x(ff(C.fechaDe(z.f), { day: 'numeric', month: 'long', year: 'numeric' }))}${z.q ? ` · ${nf(z.q)} títulos` : ''}</span><span class="r edit">Editar</span></button>`).join(''), null, { boton: '' }); f.onclick = e => { const k = e.target.closest('[data-m]'); if (k) hojaMov(l.find(z => z.id === k.dataset.m)); }; },
+  lista: b => { const l = E.datos.mov.filter(z => z.i === b.dataset.i).sort((a, c) => a.f < c.f ? 1 : -1); const f = abrir('Movimientos de ' + b.dataset.i, l.map(z => `<button type="button" class="row fila" data-m="${x(z.id)}"><b>${z.ini ? 'Ya lo tenía' : may(z.tipo)}</b><b class="r">${m(z.monto || z.q * z.p)}</b><span class="sub">${x(ff(C.fechaDe(z.f), { day: 'numeric', month: 'long', year: 'numeric' }))}${z.q ? ` · ${nf(z.q)} títulos` : ''}</span><span class="r edit">Editar</span></button>`).join(''), null, { boton: '' }); f.onclick = e => { const k = e.target.closest('[data-m]'); if (k) hojaMov(l.find(z => z.id === k.dataset.m)); }; },
+  valor: b => { const i = b.dataset.i, q = C.posiciones(E.datos.mov)[i].q; abrir('Valor de ' + i, campo('v', `Valor actual de tus ${nf(q)} títulos, en pesos`), v => { const t = C.num(v.v); if (!t) return 'Falta el valor.'; cambiar({ t: 'precio', i, p: t / q, f: new Date().toISOString() }); }); },
   fecha: () => hojaFecha(),
   fechas: () => { const l = [...E.datos.fechas].sort((a, c) => a.dia - c.dia); if (!l.length) return hojaFecha(); const f = abrir('Mis fechas', l.map(z => `<button type="button" class="row fila" data-m="${x(z.id)}"><b>Día ${z.dia}</b><b class="r">${m(z.monto)}</b><span class="sub">Cada mes</span><span class="r edit">Editar</span></button>`).join('') + '<button type="button" class="add" data-n>Agregar fecha</button>', null, { boton: '' }); f.onclick = e => { const k = e.target.closest('[data-m]'); if (k) hojaFecha(l.find(z => z.id === k.dataset.m)); else if (e.target.closest('[data-n]')) hojaFecha(); }; },
   ahorro: b => { const z = E.datos.ahorros.find(q => q.id === b.dataset.id); abrir(z ? 'Editar ahorro' : 'Agregar ahorro', `${campo('n', 'Dónde está', z?.n, 'placeholder="CETES, Revolut, banco" maxlength="24"')}<div class="two">${campo('a', 'Monto', nf(z?.a || 0))}<label>Moneda<select name="k"><option value="MXN">Pesos</option><option value="USD" ${z?.k === 'USD' ? 'selected' : ''}>Dólares</option></select></label></div>`, v => { if (!v.n.trim()) return 'Falta el nombre.'; cambiar({ t: 'put', col: 'ahorros', item: { id: z?.id || id(), n: v.n.trim(), a: C.num(v.a), k: v.k } }); }, { borrar: z && (() => cambiar({ t: 'del', col: 'ahorros', id: z.id })) }); },
   meta: b => { const k = b.dataset.id; abrir(k === 'anual' ? 'Meta anual' : 'Meta a largo plazo', campo('v', k === 'anual' ? 'Rendimiento que buscas al año (%)' : 'Cuánto quieres juntar, en pesos', nf(E.datos.metas[k])), v => { cambiar({ t: 'meta', k, val: C.num(v.v) }); }); },
   omitir: b => decidir(b.dataset.id, 'omitida'),
-  comprada: b => { const o = buscar(b.dataset.id), sig = C.fechas(E.datos.fechas, new Date()).sig, p = E.mercado.inst[o.t]?.p; hojaMov({ i: o.t, p, q: p ? Math.floor(o.a / p * 1e4) / 1e4 : 0, ...(o.g === 'O' && sig && { ade: C.iso(sig.d) }) }, () => { deshacer = null; return [{ t: 'dec', id: o.id, val: 'comprada' }]; }); },
+  comprada: b => { const o = buscar(b.dataset.id), sig = C.fechas(E.datos.fechas, new Date()).sig, p = C.precioDe(E.datos, E.mercado, o.t); hojaMov({ i: o.t, q: p ? Math.floor(o.a / p * 1e4) / 1e4 : 0, ...(o.g === 'O' && sig && { ade: C.iso(sig.d) }) }, () => { deshacer = null; return [{ t: 'dec', id: o.id, val: 'comprada' }]; }); },
   deshacer: () => { const d = deshacer; deshacer = null; cambiar({ t: 'dec', id: d.id, val: null }); },
   ajustes: () => {
     const c = E.cfg, f = abrir('Ajustes', E.ejemplo ? '<p class="sub">Estás viendo datos inventados. Nada de lo que cambies se guarda.</p>' : c ? `<p>Tus datos se guardan en <b>${x(c.repo)}</b>, tu repositorio privado.</p><p class="sub">${E.cola.length ? 'Hay cambios por enviar.' : 'Todo está sincronizado.'}</p><div class="act pl"><button type="button" class="yes" data-v>Activar avisos</button></div><p class="sub" data-e role="status"></p><button type="button" data-d>Quitar llave de este teléfono</button>` : `<p class="sub">Conecta tu repositorio privado para respaldar tus datos y recibir los análisis. Mientras tanto, todo se guarda solo en este teléfono.</p>${campo('repo', 'Repositorio', (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' : 'usuario/') + 'finanzas-datos', 'autocapitalize="off" spellcheck="false"')}${campo('token', 'Llave de GitHub', '', 'type="password" autocapitalize="off"')}`, async v => { if (!/^[\w.-]+\/[\w.-]+$/.test(v.repo.trim())) return 'El repositorio va como usuario/nombre.'; if (!v.token.trim()) return 'Falta la llave.'; return conectar(v.repo.trim(), v.token.trim()); }, { boton: E.ejemplo || c ? '' : 'Conectar' });

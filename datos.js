@@ -1,5 +1,5 @@
 // Guarda en el teléfono y sincroniza con el repositorio privado de datos.
-import { VACIO, MERCADO_VACIO, aplicar } from './core.js';
+import { VACIO, MERCADO_VACIO, aplicar, unir } from './core.js';
 const K = 'finanzas-v1', leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
 const g = leer();
 export const E = { datos: { ...VACIO(), ...g.datos }, mercado: { ...MERCADO_VACIO(), ...g.mercado }, cola: g.cola || [], cfg: g.cfg || null, estado: '', ejemplo: false };
@@ -31,8 +31,8 @@ async function sinc() {
     E.datos = E.cola.reduce(aplicar, d);
     if (!E.cola.length) break;
   }
-  const m = await api(cfg, 'mercado.json', {}, true);
-  if (m) E.mercado = { ...MERCADO_VACIO(), ...m };
+  const [m, p] = await Promise.all([api(cfg, 'mercado.json', {}, true), api(cfg, 'precios.json', {}, true)]);
+  if (m || p) E.mercado = unir(m, p);
 }
 export function sincronizar() {
   if (!E.cfg || E.ejemplo) return Promise.resolve();
@@ -42,7 +42,10 @@ export function sincronizar() {
 }
 export function cambiar(...ops) {
   for (const op of ops) { E.datos = aplicar(E.datos, op); E.cola.push(op); }
-  guardar(); avisar(); return sincronizar();
+  guardar(); avisar();
+  // un instrumento nuevo recibe su precio alrededor de un minuto después
+  if (ops.some(o => o.col === 'mov' && !E.mercado.inst[o.item?.i])) for (const s of [60, 120]) setTimeout(sincronizar, s * 1000);
+  return sincronizar();
 }
 export async function conectar(repo, token) {
   const r = await fetch(`https://api.github.com/repos/${repo}`, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } }).catch(() => null);

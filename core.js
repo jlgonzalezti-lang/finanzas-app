@@ -1,5 +1,5 @@
 // Cálculos de la app. Sin acceso a pantalla ni red, para poder probarlos.
-export const VACIO = () => ({ v: 1, mov: [], fechas: [], ahorros: [], metas: { anual: 0, largo: 0 }, dec: {} });
+export const VACIO = () => ({ v: 1, mov: [], fechas: [], ahorros: [], metas: { anual: 0, largo: 0 }, dec: {}, precios: {} });
 export const MERCADO_VACIO = () => ({ v: 1, act: null, fx: null, fxh: {}, inst: {}, hist: {}, rec: null, opp: [] });
 
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -13,8 +13,24 @@ export function aplicar(datos, op) {
   if (op.t === 'del') d[op.col] = d[op.col].filter(x => x.id !== op.id);
   if (op.t === 'meta') d.metas[op.k] = op.val;
   if (op.t === 'dec') { if (op.val) d.dec[op.id] = op.val; else delete d.dec[op.id]; }
+  if (op.t === 'precio') d.precios = { ...d.precios, [op.i]: { p: op.p, f: op.f } };
   return d;
 }
+// "VOO *" y "FEMSA UBD" quedan como VOO y FEMSAUBD
+export const clave = t => String(t).toUpperCase().replace(/[^A-Z0-9.&-]/g, '').slice(0, 16);
+
+// Junta el análisis con los precios automáticos
+export function unir(analisis, precios) {
+  const m = { ...MERCADO_VACIO(), ...analisis }; if (!precios) return m;
+  const inst = { ...m.inst }; for (const [i, x] of Object.entries(precios.inst || {})) inst[i] = { ...x, ...inst[i], p: x.p, t: x.t };
+  return { ...m, inst, act: precios.act, fx: precios.fx, fxh: precios.fxh || {}, hist: precios.hist || {} };
+}
+// El precio más reciente: el automático o el que escribiste
+export function precioDe(datos, mercado, i) {
+  const a = mercado.inst[i], b = datos.precios?.[i];
+  return a?.p != null && (!b || (a.t || mercado.act || '') >= b.f) ? a.p : b?.p ?? null;
+}
+const alDia = (h, f) => { const k = Object.keys(h || {}).filter(x => x <= f).sort().pop(); return k ? h[k] : 0; };
 
 // Fecha de inversión siguiente (hoy cuenta) y anterior
 export function fechas(lista, hoy) {
@@ -32,7 +48,7 @@ export function fechas(lista, hoy) {
 const orden = m => [...m].sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : (a.tipo === 'venta') - (b.tipo === 'venta'));
 
 // Posiciones con costo promedio, hasta una fecha (inclusive)
-export function posiciones(mov, hasta = '9999') {
+export function posiciones(mov, hasta = '9999', fxh) {
   const P = {};
   for (const m of orden(mov)) {
     if (m.f > hasta) continue;
@@ -46,7 +62,8 @@ export function posiciones(mov, hasta = '9999') {
       if (p.q < 1e-9) { p.q = 0; p.costo = 0; p.costoUsd = 0; p.fxOk = true; }
     } else {
       p.q += m.q; p.costo += m.q * m.p + c;
-      if (m.fx) p.costoUsd += (m.q * m.p + c) / m.fx; else p.fxOk = false;
+      const fx = m.fx || (!m.ini && alDia(fxh, m.f)); // de lo que ya tenías no se sabe a qué dólar se compró
+      if (fx) p.costoUsd += (m.q * m.p + c) / fx; else p.fxOk = false;
     }
   }
   return P;
@@ -61,9 +78,11 @@ export function precioEn(hist, i, f) {
 }
 
 // Dinero neto que entró a inversiones después de `desde`: compras menos ventas y dividendos
+// Lo que ya tenías entra con su valor del día en que lo registraste
+const pagado = m => m.ini && m.vi ? m.vi : m.q * m.p + (m.c || 0);
 const flujo = (mov, i, desde) => mov.filter(m => m.i === i && m.f > desde).reduce((a, m) =>
-  a + (m.tipo === 'compra' ? m.q * m.p + (m.c || 0) : m.tipo === 'venta' ? -(m.q * m.p - (m.c || 0)) : -m.monto), 0);
-const entradas = (mov, i, desde) => mov.filter(m => m.i === i && m.f > desde && m.tipo === 'compra').reduce((a, m) => a + m.q * m.p + (m.c || 0), 0);
+  a + (m.tipo === 'compra' ? pagado(m) : m.tipo === 'venta' ? -(m.q * m.p - (m.c || 0)) : -m.monto), 0);
+const entradas = (mov, i, desde) => mov.filter(m => m.i === i && m.f > desde && m.tipo === 'compra').reduce((a, m) => a + pagado(m), 0);
 
 // Ganancia de un periodo. null si falta algún precio de inicio.
 export function periodo(datos, mercado, desde) {
@@ -72,7 +91,7 @@ export function periodo(datos, mercado, desde) {
   for (const i of new Set([...Object.keys(antes), ...Object.keys(hoy)])) {
     const q0 = antes[i]?.q || 0, q1 = hoy[i]?.q || 0;
     if (!q0 && !entradas(datos.mov, i, desde) && !flujo(datos.mov, i, desde)) continue;
-    const p0 = q0 ? precioEn(mercado.hist, i, desde) : 0, p1 = q1 ? mercado.inst[i]?.p : 0;
+    const p0 = q0 ? precioEn(mercado.hist, i, desde) : 0, p1 = q1 ? precioDe(datos, mercado, i) : 0;
     if (p0 == null || p1 == null) return null;
     const v0 = q0 * p0, x = q1 * p1 - v0 - flujo(datos.mov, i, desde);
     por[i] = x; g += x; base += v0 + entradas(datos.mov, i, desde);
@@ -81,10 +100,10 @@ export function periodo(datos, mercado, desde) {
 }
 
 export function resumen(datos, mercado, hoy) {
-  const fx = mercado.fx, P = posiciones(datos.mov), inst = [];
+  const fx = mercado.fx, P = posiciones(datos.mov, '9999', mercado.fxh), inst = [];
   for (const p of Object.values(P)) {
     if (!p.q) continue;
-    const m = mercado.inst[p.i] || {}, sinPrecio = m.p == null, val = sinPrecio ? p.costo : p.q * m.p;
+    const m = mercado.inst[p.i] || {}, px = precioDe(datos, mercado, p.i), sinPrecio = px == null, val = sinPrecio ? p.costo : p.q * px;
     const r = { ...p, n: m.n || '', us: !!m.us, s: m.s || null, w: m.w || '', fuentes: m.fuentes || [], sec: m.sec, pais: m.pais, sinPrecio, val, g: val - p.costo };
     if (r.us && fx && !sinPrecio) {
       r.usd = val / fx;
