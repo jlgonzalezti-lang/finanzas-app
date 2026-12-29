@@ -38,10 +38,8 @@ function pintar() {
   for (const b of nav.children) b.toggleAttribute('aria-current', b.dataset.v === vista);
   const abiertos = new Set([...app.querySelectorAll('details[open]')].map(d => d.dataset.k));
   if (vista === 'historico') { app.innerHTML = historico(); for (const d of app.querySelectorAll('details')) d.open = abiertos.has(d.dataset.k); return; }
-  const { datos: D, mercado: M } = E, R = C.resumen(D, M, new Date()), I = C.ideas(D, M, R.sig), ade = C.adelantado(D, R.sig);
-  // lo adelantado en oportunidades se descuenta de las compras de la fecha
-  const sumRec = I.rec.reduce((a, o) => a + o.a, 0), libre = R.sig ? Math.max(0, R.sig.monto - ade) : 0;
-  if (ade && sumRec > libre) I.recPend = I.recPend.map(o => ({ ...o, a: o.a * libre / sumRec }));
+  const { datos: D, mercado: M } = E, R = C.resumen(D, M, new Date()), I = C.pendiente(D, M, R.sig), ade = I.ade;
+  if (!E.ejemplo) try { const w = C.widget(D, M, new Date()); if (w) window.Android?.resumen?.(JSON.stringify(w)); } catch { }
   const vacio = !D.mov.length && !D.ahorros.length;
   let h = `<header class="pad"><span>${E.ejemplo ? '<b class="warn">Datos inventados</b>' : 'Mi dinero'}</span><button class="ico" data-a="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></header><p class="total pad">${m(R.total)}</p>`;
   if (R.pct != null && R.inst.some(i => !i.sinPrecio)) h += linea(R, 'en tus inversiones');
@@ -52,7 +50,7 @@ function pintar() {
   // próxima fecha
   if (R.sig) {
     const w = may(ff(R.sig.d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')), q = R.sig.dias;
-    const t = I.recPend.length ? `Invierte ${m(I.recPend.reduce((a, o) => a + o.a, 0))}` : I.rec.length ? 'Listo para esta fecha' : `Invierte ${m(Math.max(0, R.sig.monto - ade))}`;
+    const t = I.recPend.length ? `Invierte ${m(I.falta)}` : I.rec.length ? 'Listo para esta fecha' : `Invierte ${m(I.falta)}`;
     h += `<section class="next"><div class="when"><span>${x(w)}</span><span>${q ? q === 1 ? 'Mañana' : `En ${q} días` : 'Hoy'}</span></div><p class="buy">${t}</p>${ade ? `<p class="nota">Ya adelantaste ${m(ade)} de ${m(R.sig.monto)}</p>` : ''}${I.rec.length ? '' : '<p class="nota">La recomendación aparece unos días antes</p>'}${I.recPend.map(idea).join('')}${hecho('F')}</section>`;
   } else h += `<section class="next"><p class="buy">¿Cuándo inviertes?</p><p class="nota">Elige tus días del mes y cuánto en cada uno</p><div class="act"><button class="yes" data-a="fecha">Agregar fecha</button></div></section>`;
   if (I.opp.length || deshacer?.g === 'O') h += `<section class="opp"><p class="buy">${I.opp.length === 1 ? '1 oportunidad' : I.opp.length ? I.opp.length + ' oportunidades' : 'Sin oportunidades pendientes'}</p><p class="sub">Se toma del monto de tu próxima fecha</p>${I.opp.map(idea).join('')}${hecho('O')}</section>`;
@@ -148,12 +146,13 @@ const acc = {
   comprada: b => { const o = buscar(b.dataset.id), sig = C.fechas(E.datos.fechas, new Date()).sig, p = C.precioDe(E.datos, E.mercado, o.t); hojaMov({ i: o.t, q: p ? Math.floor(o.a / p * 1e4) / 1e4 : 0, ...(o.g === 'O' && sig && { ade: C.iso(sig.d) }) }, () => { deshacer = null; return [{ t: 'dec', id: o.id, val: 'comprada' }]; }); },
   deshacer: () => { const d = deshacer; deshacer = null; cambiar({ t: 'dec', id: d.id, val: null }); },
   ajustes: () => {
-    const c = E.cfg, f = abrir('Ajustes', E.ejemplo ? '<p class="sub">Estás viendo datos inventados. Nada de lo que cambies se guarda.</p>' : c ? `<p>Tus datos se guardan en <b>${x(c.repo)}</b>, tu repositorio privado.</p><p class="sub">${E.cola.length ? 'Hay cambios por enviar.' : 'Todo está sincronizado.'}</p><div class="act pl"><button type="button" class="yes" data-v>Activar avisos</button></div><p class="sub" data-e role="status"></p><button type="button" data-d>Quitar llave de este teléfono</button>` : `<p class="sub">Conecta tu repositorio privado para respaldar tus datos y recibir los análisis. Mientras tanto, todo se guarda solo en este teléfono.</p>${campo('repo', 'Repositorio', (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' : 'usuario/') + 'finanzas-datos', 'autocapitalize="off" spellcheck="false"')}${campo('token', 'Llave de GitHub', '', 'type="password" autocapitalize="off"')}`, async v => { if (!/^[\w.-]+\/[\w.-]+$/.test(v.repo.trim())) return 'El repositorio va como usuario/nombre.'; if (!v.token.trim()) return 'Falta la llave.'; return conectar(v.repo.trim(), v.token.trim()); }, { boton: E.ejemplo || c ? '' : 'Conectar' });
+    const c = E.cfg, f = abrir('Ajustes', E.ejemplo ? '<p class="sub">Estás viendo datos inventados. Nada de lo que cambies se guarda.</p>' : c ? `<p>Tus datos se guardan en <b>${x(c.repo)}</b>, tu repositorio privado.</p><p class="sub">${E.cola.length ? 'Hay cambios por enviar.' : 'Todo está sincronizado.'}</p><div class="act pl"><button type="button" class="yes" data-v>Activar avisos</button></div><p class="sub" data-e role="status"></p>${window.Android?.widget ? '<button type="button" data-w>Agregar widget</button>' : ''}<button type="button" data-d>Quitar llave de este teléfono</button>` : `<p class="sub">Conecta tu repositorio privado para respaldar tus datos y recibir los análisis. Mientras tanto, todo se guarda solo en este teléfono.</p>${campo('repo', 'Repositorio', (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' : 'usuario/') + 'finanzas-datos', 'autocapitalize="off" spellcheck="false"')}${campo('token', 'Llave de GitHub', '', 'type="password" autocapitalize="off"')}`, async v => { if (!/^[\w.-]+\/[\w.-]+$/.test(v.repo.trim())) return 'El repositorio va como usuario/nombre.'; if (!v.token.trim()) return 'Falta la llave.'; return conectar(v.repo.trim(), v.token.trim()); }, { boton: E.ejemplo || c ? '' : 'Conectar' });
     const v = f.querySelector('[data-v]'), e = f.querySelector('[data-e]');
     if (v) {
       avisosActivos().then(a => { if (a) { v.textContent = 'Enviar aviso de prueba'; e.textContent = 'Los avisos están activos en este teléfono.'; } });
       v.onclick = async () => { v.disabled = true; e.textContent = 'Activando…'; e.textContent = await activarAvisos() || (window.Android ? 'Listo. Debes ver un aviso de prueba arriba.' : 'Listo. En uno o dos minutos te llega un aviso de prueba.'); v.disabled = false; };
     }
+    const w = f.querySelector('[data-w]'); if (w) w.onclick = () => { if (!window.Android.widget()) e.textContent = 'Tu pantalla de inicio no lo permite desde aquí. Mantén presionado un espacio vacío, toca Widgets y busca Finanzas.'; };
     const d = f.querySelector('[data-d]'); if (d) d.onclick = () => { desconectar(); hoja.close(); };
   },
 };

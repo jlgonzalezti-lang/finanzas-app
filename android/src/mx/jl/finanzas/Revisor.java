@@ -8,6 +8,7 @@ import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
 import android.app.job.JobService;
+import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -45,23 +46,36 @@ public class Revisor extends JobService {
 
   private void revisar() throws Exception {
     SharedPreferences d = datos(this);
+    Widget.pintar(this);
     String repo = d.getString("repo", null), token = d.getString("token", null);
-    if (repo == null || token == null || !d.getBoolean("activos", false)) return;
-    HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + repo + "/contents/aviso.json").openConnection();
+    if (repo == null || token == null) return;
+    if (AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this, Widget.class)).length > 0) {
+      String r = leer(repo, token, "resumen.json");
+      if (r != null) Widget.guardar(this, r);
+    }
+    if (!d.getBoolean("activos", false)) return;
+    String t = leer(repo, token, "aviso.json");
+    if (t == null) return;
+    JSONObject a = new JSONObject(t);
+    String id = a.getString("id");
+    if (id.equals(d.getString("ultimo", ""))) return;
+    // "hasta" evita mostrar tarde un aviso que ya no sirve
+    if (a.optLong("hasta", Long.MAX_VALUE) > System.currentTimeMillis()) notificar(this, id, a.getString("titulo"), a.optString("texto"));
+    d.edit().putString("ultimo", id).apply();
+  }
+
+  /** Lee un archivo del repositorio privado; null si todavía no existe. */
+  private static String leer(String repo, String token, String archivo) throws Exception {
+    HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + repo + "/contents/" + archivo).openConnection();
     try {
       h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setInstanceFollowRedirects(false);
       h.setRequestProperty("Authorization", "Bearer " + token);
       h.setRequestProperty("Accept", "application/vnd.github.raw+json");
       h.setRequestProperty("User-Agent", "finanzas-app");
-      if (h.getResponseCode() != 200) return; // 404: todavía no hay avisos
+      if (h.getResponseCode() != 200) return null;
       ByteArrayOutputStream o = new ByteArrayOutputStream();
       try (InputStream i = h.getInputStream()) { byte[] b = new byte[4096]; for (int n; (n = i.read(b)) > 0 && o.size() < 65536; ) o.write(b, 0, n); }
-      JSONObject a = new JSONObject(o.toString("UTF-8"));
-      String id = a.getString("id");
-      if (id.equals(d.getString("ultimo", ""))) return;
-      // "hasta" evita mostrar tarde un aviso que ya no sirve
-      if (a.optLong("hasta", Long.MAX_VALUE) > System.currentTimeMillis()) notificar(this, id, a.getString("titulo"), a.optString("texto"));
-      d.edit().putString("ultimo", id).apply();
+      return o.toString("UTF-8");
     } finally { h.disconnect(); }
   }
 }

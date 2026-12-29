@@ -150,5 +150,26 @@ export function ideas(datos, mercado, sig) {
 }
 export const adelantado = (datos, sig) => sig ? datos.mov.filter(m => m.ade === iso(sig.d)).reduce((a, m) => a + m.q * m.p + (m.c || 0), 0) : 0;
 
+// Lo que falta comprar en la fecha: lo adelantado en oportunidades se descuenta
+export function pendiente(datos, mercado, sig) {
+  const I = ideas(datos, mercado, sig), ade = adelantado(datos, sig), suma = I.rec.reduce((a, o) => a + o.a, 0), libre = sig ? Math.max(0, sig.monto - ade) : 0;
+  if (ade && suma > libre) I.recPend = I.recPend.map(o => ({ ...o, a: o.a * libre / suma }));
+  return { ...I, ade, falta: I.rec.length ? I.recPend.reduce((a, o) => a + o.a, 0) : libre };
+}
+
+// Resumen corto para el widget. Lleva las próximas fechas para no depender de cuándo se actualice
+export function widget(datos, mercado, hoy) {
+  if (!datos.mov.length && !datos.ahorros.length) return null;
+  const R = resumen(datos, mercado, hoy), $ = v => '$' + Math.round(Math.abs(v)).toLocaleString('es-MX'), s = v => v < 0 ? '−' : '+', fs = [];
+  for (let d = hoy, i = 0; i < 3; i++) {
+    const { sig } = fechas(datos.fechas, d); if (!sig) break;
+    const I = pendiente(datos, mercado, sig);
+    fs.push(I.falta >= .5 ? { f: iso(sig.d), t: 'invierte ' + $(I.falta), o: 'toca invertir' } : { f: iso(sig.d), t: 'fecha lista', o: 'fecha lista' });
+    d = new Date(sig.d.getFullYear(), sig.d.getMonth(), sig.d.getDate() + 1);
+  }
+  const hay = R.pct != null && R.inst.some(i => !i.sinPrecio);
+  return { v: 1, e: +hoy, total: $(R.total), g: hay ? s(R.g) + $(R.g) : '', p: hay ? s(R.pct) + (Math.abs(R.pct) * 100).toFixed(1) + '%' : '', baja: hay && R.g < 0, fs, opp: ideas(datos, mercado, null).opp.length };
+}
+
 // Peso de cada sector o país dentro de las inversiones
 export const reparto = (inst, k) => { const t = inst.reduce((a, x) => a + x.val, 0), o = {}; for (const x of inst) { const n = x[k] || 'Sin clasificar'; o[n] = (o[n] || 0) + x.val / t; } return Object.entries(o).sort((a, b) => b[1] - a[1]); };

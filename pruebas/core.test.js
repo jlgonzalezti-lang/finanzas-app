@@ -52,3 +52,14 @@ test('lo que ya tenía: ganancia real, sin inflar el periodo', () => {
   pr.inst.ABC.t = '2026-12-28T20:00:00Z'; assert.equal(c.precioDe(d, c.unir(null, pr), 'ABC'), 95);
   assert.equal(c.clave('abc *'), 'ABC'); assert.equal(c.clave('FEMSA UBD'), 'FEMSAUBD');
 });
+test('resumen del widget', () => {
+  const hoy = new Date(2026, 11, 29), d = { ...c.VACIO(), fechas: [{ dia: 15, monto: 1000 }, { dia: 30, monto: 3000 }], mov: [{ id: 1, f: '2026-01-05', i: 'ABC', tipo: 'compra', q: 10, p: 100 }] };
+  const m = { ...c.MERCADO_VACIO(), inst: { ABC: { p: 90 } }, rec: { fecha: '2026-12-30', items: [{ id: 'a', a: 3000 }] }, opp: [{ id: 'o', a: 500 }] };
+  let w = c.widget(d, m, hoy);
+  assert.deepEqual([w.total, w.g, w.p, w.baja, w.opp], ['$900', '−$100', '−10.0%', true, 1]);
+  assert.deepEqual(w.fs.map(x => x.f + ' ' + x.t), ['2026-12-30 invierte $3,000', '2027-01-15 invierte $1,000', '2027-01-30 invierte $3,000']);
+  w = c.widget({ ...d, dec: { a: 'comprada' } }, m, hoy); assert.equal(w.fs[0].t, 'fecha lista');
+  assert.equal(c.widget(c.VACIO(), m, hoy), null);
+  const p = c.pendiente({ ...d, mov: [...d.mov, { id: 2, f: '2026-12-28', i: 'X', tipo: 'compra', q: 1, p: 1000, ade: '2026-12-30' }] }, m, c.fechas(d.fechas, hoy).sig);
+  assert.equal(p.ade, 1000); assert.equal(p.falta, 2000);
+});

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="widget">Tu dinero y tu próxima fecha</string>
   <color name="fondo">#17141b</color><color name="logo">#241a3d</color><color name="lila">#cfc0f4</color>
   <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/fondo</item><item name="android:statusBarColor">@color/fondo</item><item name="android:navigationBarColor">@color/fondo</item><item name="android:colorAccent">@color/lila</item>

@@ -2,6 +2,8 @@ package mx.jl.finanzas;
 
 import android.Manifest;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -66,7 +68,12 @@ public class Principal extends Activity {
 
   class Puente {
     @JavascriptInterface public void llave(String repo, String token) { Revisor.datos(Principal.this).edit().putString("repo", repo).putString("token", token).apply(); }
-    @JavascriptInterface public void olvidar() { Revisor.datos(Principal.this).edit().clear().apply(); }
+    @JavascriptInterface public void olvidar() { Revisor.datos(Principal.this).edit().clear().apply(); Widget.pintar(Principal.this); }
+    @JavascriptInterface public void resumen(String json) { Widget.guardar(Principal.this, json); }
+    @JavascriptInterface public boolean widget() {
+      AppWidgetManager m = AppWidgetManager.getInstance(Principal.this);
+      return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(Principal.this, Widget.class), null, null);
+    }
     @JavascriptInterface public boolean activos() { return permitido() && Revisor.datos(Principal.this).getBoolean("activos", false); }
     @JavascriptInterface public void activar() { runOnUiThread(() -> { if (permitido()) probar(); else requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1); }); }
   }

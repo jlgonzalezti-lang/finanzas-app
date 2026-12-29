@@ -1,5 +1,5 @@
 // Siempre busca la versión nueva; sin internet usa la última guardada.
-const CACHE = 'finanzas-4';
+const CACHE = 'finanzas-5';
 const BASE = ['./', 'style.css', 'app.js', 'core.js', 'datos.js', 'ejemplo.js', 'manifest.webmanifest', 'fuentes/figtree.woff2', 'iconos/192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => clients.claim())));
