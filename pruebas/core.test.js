@@ -38,10 +38,9 @@ test('recomendaciones caducan al pasar su fecha', () => {
   const en = dia => c.ideas(d, m, c.fechas(d.fechas, dia).sig);
   assert.equal(en(new Date(2026, 11, 30)).recPend.length, 1); assert.equal(en(new Date(2026, 11, 31)).recPend.length, 0); assert.equal(en(new Date(2026, 11, 31)).opp.length, 1);
 });
-test('cambios repetibles y proyección', () => {
+test('cambios repetibles', () => {
   let d = c.VACIO(); const op = { t: 'put', col: 'mov', item: { id: 1, q: 1 } };
   d = c.aplicar(c.aplicar(d, op), op); assert.equal(d.mov.length, 1); assert.equal(c.aplicar(d, { t: 'del', col: 'mov', id: 1 }).mov.length, 0);
-  cerca(c.proyeccion(1000, 100, 0, 1), 2200); cerca(c.proyeccion(1000, 0, 10, 2), 1210);
 });
 test('lo que ya tenía: ganancia real, sin inflar el periodo', () => {
   let d = { ...c.VACIO(), fechas: [{ dia: 15, monto: 1 }], mov: [{ id: 1, f: '2026-12-28', i: 'ABC', tipo: 'compra', ini: true, q: 10, p: 1000 / 10, c: 0, vi: 950 }] };
@@ -52,11 +51,4 @@ test('lo que ya tenía: ganancia real, sin inflar el periodo', () => {
   r = c.resumen(d, c.unir({ inst: { ABC: { s: 'verde' } } }, pr), hoy); cerca(r.total, 970); cerca(r.anio.g, 20); assert.equal(r.inst[0].s, 'verde'); assert.equal(r.inst[0].porInst, undefined);
   pr.inst.ABC.t = '2026-12-28T20:00:00Z'; assert.equal(c.precioDe(d, c.unir(null, pr), 'ABC'), 95);
   assert.equal(c.clave('abc *'), 'ABC'); assert.equal(c.clave('FEMSA UBD'), 'FEMSAUBD');
-});
-test('años para el retiro', () => {
-  const p = { edad: 30, retiro: 60, f: '2026-01-10' }, r = (a, m, d) => c.retiro(p, new Date(a, m, d));
-  cerca(Math.round(r(2026, 0, 10).anios * 10) / 10, 30); assert.equal(r(2026, 0, 10).edad, 30); assert.equal(r(2026, 0, 10).en, 2056);
-  assert.equal(r(2027, 0, 11).edad, 31); assert.equal(r(2026, 11, 20).edad, 30); assert.equal(r(2060, 0, 1).anios, 0);
-  assert.equal(c.retiro(undefined, new Date()), null);
-  assert.equal(c.aplicar(c.VACIO(), { t: 'perfil', val: p }).perfil.retiro, 60);
 });

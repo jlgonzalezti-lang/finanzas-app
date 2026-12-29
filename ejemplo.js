@@ -7,14 +7,14 @@ export function ejemplo() {
   const S = { VOO: ['verde', 'Va bien y te diversifica.'], MCD: ['amarillo', 'Baja junto con el dólar; el negocio no ha cambiado.'], WALMEX: ['verde', 'Crece de forma estable.'], FUNO11: ['verde', 'Aporta rentas periódicas.'] };
   const inst = {}, mov = [];
   for (const [i, [n, q, p0, p, f, ph, sec, pais]] of Object.entries(I)) {
-    inst[i] = { n, p, us: !!f, s: S[i][0], w: S[i][1], sec, pais, fuentes: [] };
+    inst[i] = { n, p, us: !!f, s: S[i][0], w: S[i][1], sec, pais, fuentes: [], his: i === 'VOO' ? { t: [{ d: '2016-12', n: 10, x: 3.4, a: 13 }, { d: '2010-09', n: 16.3, x: 9.1, a: 14.5 }], baja: -21.3, cuando: '2022-09' } : { t: [{ d: '2019-05', n: 7.6, x: 1.5, a: 5.5 }], baja: -28, cuando: '2020-03' } };
     mov.push({ id: 'm' + i, f: dia(200), i, tipo: 'compra', q, p: p0, ...(f && { fx: f }) });
     hist[i] = {}; for (let k = 200; k >= 0; k -= 5) hist[i][dia(k)] = p0 + (p - p0) * (1 - k / 200) + p0 * .006 * Math.sin(k / 13);
     hist[i][iso(ant.d)] = ph; hist[i][dia(0)] = p;
   }
   const it = (id, t, a, us, w) => ({ id, t, a, us, w, fuentes: [] });
   return {
-    datos: { v: 1, mov, fechas: F, ahorros: [{ id: 'a1', n: 'CETES', a: 37150, k: 'MXN' }, { id: 'a2', n: 'Revolut', a: 600, k: 'USD' }], metas: { anual: 10, largo: 1000000 }, dec: {}, perfil: { edad: 30, retiro: 65, f: dia(0) } },
+    datos: { v: 1, mov, fechas: F, ahorros: [{ id: 'a1', n: 'CETES', a: 37150, k: 'MXN' }, { id: 'a2', n: 'Revolut', a: 600, k: 'USD' }], metas: { anual: 10, largo: 1000000 }, dec: {} },
     mercado: { v: 1, act: new Date().toISOString(), fx, fxh: {}, inst, hist, rec: { fecha: iso(sig.d), items: [it('r1', 'VOO', sig.monto * .5, true, 'Es la base de tu portafolio: unas 500 empresas de Estados Unidos en un solo instrumento.'), it('r2', 'MCD', sig.monto * .3, true, 'Está debajo de tu precio de compra y sigue dentro del peso que definiste.'), it('r3', 'WALMEX', sig.monto * .2, false, 'Suma pesos a un portafolio que ya depende mucho del dólar.')] }, opp: [it('o1', 'VXUS', 1000, true, 'No lo tienes. Agrega empresas de fuera de Estados Unidos, que hoy te faltan.')] },
   };
 }

@@ -77,3 +77,6 @@ input[type=date]{color-scheme:dark}
 .luz{font-weight:500;margin-bottom:12px}h2+div>:first-child{border-top:0}
 .act.pl+.act.pl{padding-top:10px}
 .seg span{font-size:15px;text-align:center;line-height:1.1}
+main{padding-bottom:104px}.tit{font-size:27px;font-weight:700;line-height:1.18;color:var(--ink);letter-spacing:-.015em;margin:4px 0 14px}.sinh{margin-top:14px}
+nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;gap:8px;padding:8px 20px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:236px;border:0;color:var(--soft)}nav [aria-current]{background:#352d42;color:var(--ink)}
